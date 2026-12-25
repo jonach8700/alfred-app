@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alfred</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.todoist.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alfred">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0C271F">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root,:root[data-look=club]{color-scheme:dark;--bg:#12362B;--bar:#0C271F;--ink:#EEF2EC;--soft:#B9CBBF;--line:#A58B55;--rule:#2C5646;--brass:#D9B978;--onbrass:#15291F;--warn:#FFC9B8;
+--card:#F3F6F1;--cardink:#15291F;--cardsoft:#4C6256;--cardrule:#C3CFC6;--cardbtn:#12362B;--oncardbtn:#F3F6F1;--red:#8A2A22;--sheet:#F3F6F1}
+:root[data-look=light]{color-scheme:light;--bg:#EDF1EC;--bar:#FFFFFF;--ink:#15291F;--soft:#4C6256;--line:#9DB0A3;--rule:#C3CFC6;--brass:#12362B;--onbrass:#F3F6F1;--warn:#8A2A22;--card:#FFFFFF}
+@media(prefers-color-scheme:light){:root[data-look=auto]{color-scheme:light;--bg:#EDF1EC;--bar:#FFFFFF;--ink:#15291F;--soft:#4C6256;--line:#9DB0A3;--rule:#C3CFC6;--brass:#12362B;--onbrass:#F3F6F1;--warn:#8A2A22;--card:#FFFFFF}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Instrument Sans',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0;font-weight:400}
+h1,h2{font-family:'Libre Caslon Display',Georgia,serif}
+h3,.serif{font-family:'Libre Caslon Text',Georgia,serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.wrap{max-width:560px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:0 8px 24px}
+h1{font-size:40px;line-height:1.05}
+header p{color:var(--soft);margin-top:10px}
+.ring{flex:none;border:0;background:none;padding:0;width:68px;height:68px}
+section{margin-bottom:34px}
+h2{font-size:26px;line-height:1.15;margin:0 8px 12px;overflow-wrap:anywhere}
+.note{color:var(--soft);font-size:15px;padding:0 8px}
+.warn{color:var(--warn);font-size:15px;padding:0 8px 18px}
+.list{display:grid;gap:12px}
+.slot{position:relative;border-radius:4px;overflow:hidden;transition:opacity .2s}
+.under{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-weight:600;background:var(--rule);color:var(--ink)}
+.item{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:18px 18px 18px;display:grid;gap:12px;touch-action:pan-y;transition:transform .22s ease-out}
+.item.drag{transition:none}
+.item.lead{background:var(--card);color:var(--cardink);border-color:transparent;--soft:var(--cardsoft);--rule:var(--cardrule);--brass:var(--cardbtn);--onbrass:var(--oncardbtn);--line:var(--cardbtn);--warn:var(--red)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.open{border:0;background:none;padding:0;text-align:left;display:block;flex:1}
+.open::after{content:"";position:absolute;inset:0}
+.item h3{font-size:21px;line-height:1.25;overflow-wrap:anywhere}
+.lead h3{font-size:23px}
+.sub{color:var(--soft);font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+.said{overflow-wrap:anywhere}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.reply{border-top:1px solid var(--rule);padding-top:12px}
+.reply small{display:block;color:var(--soft);font-size:15px}
+.reply p{font-family:'Libre Caslon Text',Georgia,serif;font-size:17px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.late{flex:none;color:var(--warn);font-weight:600;font-size:15px}
+.mark{flex:none;width:58px;height:58px;color:var(--warn);transform:rotate(-8deg);margin:-2px -4px 0 0}
+.sens{color:var(--warn);font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;position:relative;z-index:1;flex-wrap:wrap}
+.btn{flex:1 1 88px;min-height:48px;padding:8px 6px;border-radius:4px;border:1px solid var(--line);background:transparent;font-weight:600;text-align:center;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center}
+.btn.main{background:var(--brass);border-color:var(--brass);color:var(--onbrass)}
+.btn:disabled{opacity:.5;cursor:default}
+.wait{min-height:22px;border-radius:3px;background:var(--rule);opacity:.5}
+.queued{color:var(--brass);font-weight:600;font-size:15px}
+.more{width:100%;margin-top:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 8px 16px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;font-weight:500}
+.chip[aria-pressed=true]{background:var(--brass);color:var(--onbrass);border-color:var(--brass)}
+
+.bar{position:relative;height:26px;margin:4px 8px 24px;border-bottom:2px solid var(--rule)}
+.bar i{position:absolute;bottom:0;height:16px;background:var(--brass);border-radius:2px 2px 0 0;min-width:4px}
+.bar b{position:absolute;bottom:-5px;width:2px;height:31px;background:var(--warn)}
+.bar span{position:absolute;top:30px;font-size:13px;color:var(--soft);transform:translateX(-50%)}
+.menu{display:grid;gap:12px;padding:0 8px;font-family:'Libre Caslon Text',Georgia,serif;font-size:17px}
+.menu div{display:flex;align-items:baseline;gap:8px}
+.menu div>span:first-child{overflow-wrap:anywhere}
+.menu u{flex:1;min-width:18px;border-bottom:2px dotted var(--soft);opacity:.6;text-decoration:none}
+.menu time{flex:none}
+.menu p{font:15px/1.4 'Instrument Sans',system-ui,sans-serif;color:var(--soft);overflow-wrap:anywhere}
+.day{margin-bottom:22px}
+.day h3{font:600 15px/1.4 'Instrument Sans',system-ui,sans-serif;color:var(--brass);padding:0 8px;margin-bottom:8px}
+
+nav{position:fixed;inset:auto 0 0;background:var(--bar);border-top:1px solid var(--rule);z-index:5;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button{border:0;background:none;color:var(--soft);min-height:56px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+nav button[aria-current]{color:var(--brass);font-weight:600}
+nav em{position:absolute;top:3px;left:calc(50% + 9px);font-style:normal;font-size:13px;line-height:1.2;color:var(--ink);background:var(--rule);padding:1px 6px;border-radius:9px}
+nav svg,.ring svg{display:block}
+
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;background:var(--sheet);color:var(--cardink);border-radius:12px 12px 0 0;overflow:auto;overscroll-behavior:contain;
+--soft:var(--cardsoft);--rule:var(--cardrule);--brass:#12362B;--onbrass:#F3F6F1;--line:#12362B;--warn:#8A2A22;color-scheme:light}
+dialog::backdrop{background:rgb(4 18 13 / .66)}
+dialog[open]{animation:up .24s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.pad{padding:22px 20px calc(24px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.pad h2{margin:0;font-size:28px}
+.body{white-space:pre-line;overflow-wrap:anywhere}
+.body a{color:inherit;text-underline-offset:3px}
+.paper{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:16px;font-family:'Libre Caslon Text',Georgia,serif;font-size:17px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+label{display:grid;gap:6px;font-weight:600}
+textarea,input[type=date],input[type=text]{width:100%;background:#fff;color:#15291F;border:1px solid #4C6256;border-radius:4px;padding:12px;font-weight:400;font-size:17px;min-height:48px}
+textarea{min-height:230px;line-height:1.5;resize:vertical}
+.x{flex:none;width:44px;height:44px;border:0;background:none;margin:-8px -10px 0 0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;z-index:20;border:0;background:#F3F6F1;color:#15291F;border-radius:4px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;box-shadow:0 6px 24px rgb(0 0 0 / .35)}
+#toast button{flex:none;min-height:44px;padding:0 16px;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:4px;color:#12362B}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#0C271F;z-index:6}
+.setup{display:grid;gap:16px;padding:0 8px}
+input[type=password]{width:100%;background:#fff;color:#15291F;border:1px solid var(--line);border-radius:4px;padding:12px;font-weight:400;font-size:17px;min-height:50px}
+</style>
+</head>
+<body>
+<div class="wrap" id="view" aria-live="off">
+<header><div><h1>Good day, Sir.</h1><p>Opening your papers…</p></div></header>
+</div>
+<nav aria-label="Main"><div id="tabs"></div></nav>
+<dialog id="sheet" aria-label="Details"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+/* Stands in for Claude's connectors: talks to Todoist directly with a key kept only on this phone. */
+(() => {
+  const API = 'https://api.todoist.com/api/v1/', KEY = 'alfred-todoist-key';
+  const box = {get() { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); return true; } catch { return false; } }};
+  const fail = (code, more) => { throw {code, server: 'Todoist', ...more}; };
+  async function api(method, path, data) {
+    const url = new URL(API + path), opt = {method, headers: {Authorization: 'Bearer ' + box.get()}, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'};
+    if (data && method === 'GET') for (const [k, v] of Object.entries(data)) { if (v != null) url.searchParams.set(k, v); }
+    else if (data) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(data); }
+    let r;
+    try { r = await fetch(url, opt); } catch { fail('server_unavailable', method === 'GET' ? {retryable: true} : {}); }
+    if (r.status === 401 || r.status === 403) fail('needs_reauth');
+    if (r.status === 404) fail('gone');
+    if (r.status === 429) fail('rate_limited');
+    if (r.status >= 500) fail('server_unavailable', method === 'GET' ? {retryable: true} : {});
+    if (!r.ok) fail('tool_error');
+    const t = await r.text();
+    return t ? JSON.parse(t) : null;
+  }
+  const seg = encodeURIComponent;
+  const task = (t) => ({id: t.id, content: t.content, description: t.description || '', labels: t.labels || [], priority: 'p' + (5 - (t.priority || 1)), dueDate: t.due ? t.due.date : undefined, checked: !!t.checked, completedAt: t.completed_at || undefined});
+  const tools = {
+    async 'find-tasks'(i) { const r = await api('GET', 'tasks', {project_id: i.projectId, limit: 200, cursor: i.cursor}); return {tasks: r.results.map(task), nextCursor: r.next_cursor || undefined}; },
+    async 'find-completed-tasks'(i) {
+      const a = new Date(i.since + 'T00:00:00'), b = new Date(i.until + 'T23:59:59');
+      const r = await api('GET', 'tasks/completed/by_completion_date', {project_id: i.projectId, since: a.toISOString(), until: b.toISOString(), limit: 200, cursor: i.cursor});
+      return {tasks: r.items.map(task), nextCursor: r.next_cursor || undefined};
+    },
+    async 'fetch-object'(i) {
+      try { return {object: task(await api('GET', 'tasks/' + seg(i.id)))}; }
+      catch (e) { if (e.code === 'gone') return {object: {id: i.id, content: '', description: '', labels: [], checked: true}}; throw e; } // closed or deleted
+    },
+    async 'update-tasks'(i) {
+      const out = [];
+      for (const u of i.tasks) { const d = {}; if (u.labels) d.labels = u.labels; if (u.description != null) d.description = u.description; if (u.dueString) d.due_date = u.dueString; out.push(task(await api('POST', 'tasks/' + seg(u.id), d))); }
+      return {tasks: out, failures: []};
+    },
+    async 'reschedule-tasks'(i) { const ok = []; for (const u of i.tasks) { const t = await api('POST', 'tasks/' + seg(u.id), {due_date: u.date}); if (t && t.due && t.due.date.slice(0, 10) === u.date) ok.push(u.id); } return {rescheduledTaskIds: ok}; },
+    async 'complete-tasks'(i) { for (const id of i.ids) await api('POST', `tasks/${seg(id)}/close`); return {completed: i.ids}; },
+    async 'uncomplete-tasks'(i) { for (const id of i.ids) await api('POST', `tasks/${seg(id)}/reopen`); return {uncompleted: i.ids}; },
+  };
+  window.ALFRED_PHONE = {key: box.get, setKey: box.set};
+  window.claude = {use: async () => ({callTool: async (server, tool, input) => (server === 'Todoist' && tools[tool] ? {payload: await tools[tool](input)} : fail('not_in_manifest'))})};
+})();
+</script>
+<script>
+{
+/* ---------- settings ---------- */
+const PROJECT = '6hpxc97c8qf3P7PV', LOG = '6j54W46864JV3CH3';
+const SLOTS = ['07:37', '09:37', '11:37', '13:37', '15:37', '17:37', '18:37', '20:37']; // Alfred's runs, Zürich time
+const TD = 'Todoist', GM = 'Gmail', GC = 'Google Calendar';
+const PAGE = 6;
+const PHONE = window.ALFRED_PHONE || null; // the version hosted outside Claude: Todoist only, no Gmail or calendar
+
+/* ---------- small helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const el = (tag, props, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'on') e.addEventListener('click', v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  return e;
+};
+const svg = (w, inner) => { const s = document.createElement('span'); s.innerHTML = `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${inner}</svg>`; return s.firstChild; }; // fixed drawings only
+const zfmt = (d, o) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Zurich', hourCycle: 'h23', ...o}).format(d);
+const dayOf = (d = new Date()) => zfmt(d, {year: 'numeric', month: '2-digit', day: '2-digit'});
+const timeOf = (d = new Date()) => zfmt(d, {hour: '2-digit', minute: '2-digit'});
+const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const nice = (day, o) => new Intl.DateTimeFormat('en-GB', {timeZone: 'UTC', day: 'numeric', month: 'long', ...o}).format(new Date(day + 'T00:00:00Z'));
+const clock = (t) => t.replace(/^0/, '');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const mask = (s) => String(s || '')
+  .replace(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,4})?\b/g, '[account number hidden]')
+  .replace(/(?:\+|\b00)\d[\d ().\/-]{7,}\d/g, '[number hidden]');
+const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const store = {get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } }};
+
+/* ---------- talking to the connectors ---------- */
+let mcp = null;
+const blocks = (r) => {
+  const out = [];
+  const push = (v) => { if (typeof v === 'string') { try { v = JSON.parse(v); } catch { return; } } if (v && typeof v === 'object') out.push(v); };
+  push(r && r.structuredContent); push(r && r.payload);
+  for (const b of (r && r.content) || []) if (b.type === 'text') push(b.text);
+  return out;
+};
+const find = (r, test, what) => { const b = blocks(r).find(test); if (!b) throw {code: 'odd_answer', message: what}; return b; };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function read(server, tool, input) {
+  const go = () => mcp.callTool(server, tool, input, {cache: {refresh: true}});
+  try { return await go(); } catch (e) {
+    if (!e || !e.retryable) throw e;
+    await pause((e.retryAfterMs || 1200) + Math.random() * 600);
+    return go();
+  }
+}
+const write = (server, tool, input) => mcp.callTool(server, tool, input, {cache: false}); // never repeated by itself
+const why = (e) => {
+  if (PHONE && e && e.code === 'needs_reauth') return 'Todoist did not accept your key. Enter it again.';
+  if (PHONE && e && e.code === 'server_unavailable') return 'No answer from Todoist. Check your connection, then try again.';
+  const s = (e && e.server) || 'The connection';
+  return ({
+    needs_reauth: `${s} needs you to sign in again, in Claude’s connector settings.`,
+    server_not_connected: `${s} isn’t connected. Check your connectors in Claude’s settings.`,
+    selection_required: `You have more than one ${s} connection. Choose one when Claude asks.`,
+    not_in_manifest: `${s} isn’t allowed for this page.`,
+    blocked_by_policy: `${s} refused this action here.`,
+    approval_required: `This needs your approval. Try again and allow it when Claude asks.`,
+    rate_limited: `Too many requests at once. Wait a moment, then try again.`,
+    server_unavailable: `${s} didn’t answer. Try again shortly.`,
+  })[e && e.code] || (e && e.say) || `${s} reported a problem. Try again shortly.`;
+};
+
+/* ---------- state ---------- */
+const S = {tab: 'today', tasks: null, done: null, log: null, events: null, err: {}, full: new Map(), shown: {}, kind: 'all', gone: new Set(), at: 0, busy: false};
+const TABS = [
+  ['today', 'Today', '<path d="M4 18h16M6 18a6 6 0 0 1 12 0M12 12V9M10 9h4"/>'],
+  ['messages', 'Messages', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'],
+  ['todo', 'To do', '<path d="M4 7l2 2 3-4M4 16l2 2 3-4M12 7h8M12 16h8"/>'],
+  ['calendar', 'Calendar', '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'],
+];
+
+/* ---------- reading Alfred's tasks ---------- */
+function shape(t) {
+  const m = /^\[(\w+)\](?:\[([^\]]+)\])?\s*(.*)$/.exec(t.content) || [];
+  const channel = m[1] || '', type = m[2] || '', rest = m[3] || t.content, labels = t.labels || [];
+  let kind = 'action';
+  if (channel === 'System' || /register$|Run log$/.test(rest)) kind = 'internal';
+  else if (/^Run failed/.test(rest) || /^PAUSE/.test(t.content)) kind = 'notice';
+  else if (channel === 'Calendar') kind = /^Card\?/.test(rest) ? 'question' : 'event';
+  else if (channel === 'WhatsApp' || channel === 'Email') kind = 'message';
+  else if (/— Promised:/.test(rest)) kind = 'promise';
+  else if (/Thank-you card|Christmas cards|Card of congratulations/i.test(rest)) kind = 'card';
+  const cut = rest.indexOf(' — ');
+  const who = (cut < 0 ? rest : rest.slice(0, cut)).replace(/\s*\[[^\]]*\]/g, '').replace(/^Card\?\s*/, 'Card after: ');
+  return {id: t.id, raw: t.content, kind, channel, type, labels, priority: t.priority || 'p4', due: t.dueDate ? t.dueDate.slice(0, 10) : null,
+    who: mask(who).replace(/\s*\(\[number hidden\]\)/, ''), what: mask(cut < 0 ? '' : rest.slice(cut + 3).replace(/^Promised:\s*/, '')).replace(/^./, (c) => c.toUpperCase()), text: t.description || null, preview: t.descriptionPreview || '', checked: !!t.checked};
+}
+const STOP = '(?=\\n+(?:Address:|see also:|Related:|waiting since|asked:|keep-until:|chased:|moved:|reopened:|let go:|score:|source:|last-msg:|thread:|birthday:|event:|Last message summary:|Options)|(?![\\s\\S]))';
+const DRAFT = new RegExp('^(Draft|Card text)(?:\\s*\\([^)\\n]*\\))?:[ \\t]*\\n?([\\s\\S]*?)' + STOP, 'm');
+const ADDRESS = new RegExp('^Address:[ \\t]*\\n?([\\s\\S]*?)' + STOP, 'm');
+const META = /^(score|source|last-msg|thread|asked|keep-until|let go|birthday|event|waiting since|reopened)\b.*$/gm;
+function parse(text) {
+  const p = {draft: null, address: null, said: null, sens: null, body: '', draftId: null, mail: null, tags: []};
+  const d = DRAFT.exec(text), a = ADDRESS.exec(text);
+  if (d && d[2].trim()) p.draft = d[2].trim();
+  if (a && a[1].trim()) p.address = a[1].trim();
+  const s = /^Last message summary:\s*(.+)$/m.exec(text); if (s) p.said = s[1];
+  const w = /^.*⚠ Sensitive.*$/m.exec(text); if (w) p.sens = w[0].trim();
+  p.draftId = (/draft:\s*(r-?\d+)/.exec(text) || [])[1] || null;
+  p.mail = (/https:\/\/mail\.google\.com\/\S+/.exec(text) || [])[0] || null;
+  let b = text;
+  if (d) b = b.replace(d[0], '');
+  if (a) b = b.replace(a[0], '');
+  p.body = mask(b.replace(META, '').replace(/^Last message summary:.*$/m, '').replace(/^.*⚠ Sensitive.*$/m, '').replace(/^(?:Email|Source):\s*https:\/\/mail\.google\.com\/\S+$/gm, '').replace(/https:\/\/mail\.google\.com\/\S+/g, '').replace(/\n{3,}/g, '\n\n').trim());
+  p.body = p.body.replace(/^(?:\p{Extended_Pictographic}|\uFE0F|\s)+(?:(?:travel|gift|pay|send|renew|registration|RSVP|promise|handwritten card|Christmas cards|restaurant)\s*[:.]\s*)?/u, '');
+  p.body = p.body.charAt(0).toUpperCase() + p.body.slice(1);
+  p.said = p.said && mask(p.said);
+  return p;
+}
+const holes = (s) => [...new Set([...String(s || '').matchAll(/\[([^\[\]\n]{2,90})\]/g)].map((m) => m[1]))]
+  .filter((h) => !/^(assistant|Calendar|WhatsApp|Email|Action|Answer|Follow-up|Thanks|Touch|Wishes|Birthday|RMT|number hidden|account number hidden)/.test(h));
+const eventHoles = (text) => holes(text.split('\n').filter((l) => !/^(see also|source|score|last-msg|Related):/i.test(l)).join('\n'));
+const queuedAs = (t) => ['send', 'cal', 'prep'].find((l) => t.labels.includes(l));
+const live = () => (S.tasks || []).filter((t) => !['internal', 'notice'].includes(t.kind) && !t.labels.includes('no-repeat') && !t.labels.includes('skip') && !S.gone.has(t.id));
+const waiting = (t) => {
+  const today = dayOf(), since = S.log && S.log.since[plain(t.who)];
+  const from = (t.kind === 'message' && since) || t.due;
+  return from && from < today ? gap(from, today) : 0;
+};
+const RANK = {p1: 0, p2: 1, p3: 2, p4: 3};
+const order = (a, b) => (b.labels.includes('priority') - a.labels.includes('priority')) * (a.kind === 'message' && b.kind === 'message') || RANK[a.priority] - RANK[b.priority] || waiting(b) - waiting(a);
+
+function three() {
+  const pool = live().filter((t) => !queuedAs(t) && t.kind !== 'question'), out = [];
+  const hint = [[/promis/, (t) => t.kind === 'promise'], [/travel|train|outbound|flight|return/, (t) => /travel|train|flight|trip/i.test(t.what)], [/rsvp|regist/, (t) => /rsvp|regist/i.test(t.what)], [/pay|bill|invoice/, (t) => /pay/i.test(t.what)], [/card/, (t) => t.kind === 'card']];
+  for (const name of (S.log && S.log.three) || []) { // Alfred's own choice, from his run log
+    const n = plain(name), words = n.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+    const best = pool.filter((t) => !out.includes(t)).map((t) => {
+      const w = plain(t.who + ' ' + t.what).split(/[^a-z0-9]+/), whoW = plain(t.who).split(/[^a-z0-9]+/);
+      if (!words.some((x) => whoW.includes(x))) return [0, t];
+      let s = words.filter((x) => w.includes(x)).length;
+      const h = hint.filter(([r]) => r.test(n));
+      h.forEach(([, ok]) => { s += ok(t) ? 2 : -1; });
+      if (!h.length && t.kind === 'message') s += 1;
+      return [s, t];
+    }).sort((a, b) => b[0] - a[0])[0];
+    if (best && best[0] > 0) out.push(best[1]);
+  }
+  const today = dayOf(), soon = addDays(today, 2);
+  const group = (t) => t.kind === 'action' && t.priority === 'p1' && t.due && t.due <= soon && !/✅/.test(t.preview + (t.text || '')) ? 0
+    : t.kind === 'message' && t.labels.includes('priority') && waiting(t) >= 2 ? 1
+    : t.due && t.due <= soon && t.priority === 'p1' ? 2 : t.kind === 'card' && waiting(t) ? 3 : 4;
+  for (const t of [...pool].sort((a, b) => group(a) - group(b) || waiting(b) - waiting(a))) { if (out.length >= 3) break; if (!out.includes(t) && group(t) < 4) out.push(t); }
+  return out.slice(0, 3);
+}
+
+/* ---------- loading ---------- */
+async function pages(tool, input, max) {
+  let all = [], cursor;
+  for (let i = 0; i < max; i++) {
+    const b = find(await read(TD, tool, cursor ? {...input, cursor} : input), (x) => Array.isArray(x.tasks), 'tasks');
+    all = all.concat(b.tasks); cursor = b.nextCursor;
+    if (!cursor) break;
+  }
+  return all;
+}
+function readLog(text) {
+  const now = text.split('(previous week')[0], y = Number(dayOf().slice(0, 4));
+  const mon = {Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12};
+  const since = {};
+  const line = (/priority-over-48h:(.*)$/m.exec(now) || [])[1] || '';
+  for (const m of line.matchAll(/([^,()]+?)\s*\(since (\d{1,2}) (\w{3})/g)) {
+    if (!mon[m[3]]) continue;
+    let d = `${y}-${String(mon[m[3]]).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    if (d > dayOf()) d = (y - 1) + d.slice(4);
+    since[plain(m[1].trim())] = d;
+  }
+  const label = nice(dayOf(), {month: 'short'}).replace('Sept', 'Sep');
+  const picks = [...text.matchAll(/^note:.*$/gm)].map((m) => m[0]).filter((l) => l.startsWith(`note: ${label} `) && /Today['’]s three: /.test(l)).pop();
+  return {report: (/^last-report:\s*(\S+ \S+)/m.exec(now) || [])[1] || null, since,
+    three: picks ? /Today['’]s three: ([^.)]+)/.exec(picks)[1].split(/,\s*/).slice(0, 3) : []};
+}
+async function load() {
+  if (S.busy || !mcp) return;
+  S.busy = true;
+  const today = dayOf();
+  const part = async (name, fn) => { try { S[name] = await fn(); delete S.err[name]; } catch (e) { S.err[name] = e || {}; if (e && ['needs_reauth', 'server_not_connected', 'blocked_by_policy', 'approval_required', 'not_in_manifest'].includes(e.code)) S[name] = null; } render(); };
+  await part('tasks', async () => {
+    const list = (await pages('find-tasks', {projectId: PROJECT, limit: 100, responsibleUserFiltering: 'all'}, 4)).map(shape);
+    for (const t of list) { const old = S.full.get(t.id); if (old && old.preview !== t.preview) S.full.delete(t.id); }
+    S.gone.clear();
+    return list;
+  });
+  await Promise.all([
+    part('log', async () => readLog(find(await read(TD, 'fetch-object', {id: LOG, type: 'task'}), (x) => x.object, 'log').object.description || '')),
+    !PHONE && part('events', async () => {
+      const b = find(await read(GC, 'list_events', {startTime: today + 'T00:00:00', endTime: addDays(today, 8) + 'T00:00:00', orderBy: 'startTime', pageSize: 100}), (x) => Array.isArray(x.events) || x.summary || x.timeZone, 'events');
+      return (b.events || []).filter((e) => e.status !== 'cancelled' && e.start).map((e) => {
+        const s = e.start.dateTime || e.start.date, f = (e.end && (e.end.dateTime || e.end.date)) || s;
+        return {day: s.slice(0, 10) < today ? today : s.slice(0, 10), began: s.slice(0, 10), start: e.start.dateTime ? s.slice(11, 16) : '', end: e.start.dateTime ? f.slice(11, 16) : '', endDay: f.slice(0, 10), title: mask(e.summary || 'Untitled').replace(/^\[assistant\]\s*/, ''), place: mask(e.location || '')};
+      });
+    }),
+    part('done', async () => (await pages('find-completed-tasks', {projectId: PROJECT, since: today, until: today, limit: 200}, 2)).map(shape).filter((t) => !['internal', 'notice'].includes(t.kind)).length),
+  ]);
+  S.at = Date.now(); S.busy = false; render();
+}
+
+/* full text of a task, a few at a time */
+const line = []; let running = 0;
+function pump() {
+  while (running < 3 && line.length) {
+    const job = line.shift(); running++;
+    job().finally(() => { running--; pump(); });
+  }
+}
+async function fresh(id) { // always asks Todoist
+  const b = find(await read(TD, 'fetch-object', {id, type: 'task'}), (x) => x.object, 'task');
+  return shape(b.object);
+}
+function details(t) {
+  if (t.text) return {t, p: parse(t.text)};
+  const f = S.full.get(t.id);
+  if (f && f.text != null) return {t, p: parse(f.text)};
+  if (!f) {
+    S.full.set(t.id, {preview: t.preview});
+    line.push(async () => {
+      try { const n = await fresh(t.id); S.full.set(t.id, {preview: t.preview, text: n.text || ''}); }
+      catch (e) { S.full.set(t.id, {preview: t.preview, text: t.preview, short: true}); }
+      renderSoon();
+    });
+    pump();
+  }
+  return null;
+}
+const learn = (n) => { // put a freshly read task back into the list
+  const i = (S.tasks || []).findIndex((t) => t.id === n.id);
+  if (i >= 0) { n.preview = S.tasks[i].preview; S.tasks[i] = n; }
+};
+
+/* ---------- Alfred's clock ---------- */
+function nextRun() {
+  const now = timeOf(), s = SLOTS.find((x) => x > now);
+  return s ? clock(s) : 'tomorrow ' + clock(SLOTS[0]);
+}
+function lastRun() {
+  const r = S.log && S.log.report;
+  if (!r) return null;
+  const t40 = new Date(Date.now() - 40 * 6e4), day = dayOf(t40), slot = SLOTS.filter((s) => s <= timeOf(t40)).pop();
+  const want = slot ? `${day} ${slot}` : `${addDays(day, -1)} ${SLOTS[SLOTS.length - 1]}`;
+  const when = (r.slice(0, 10) === dayOf() ? '' : nice(r.slice(0, 10), {month: 'short'}) + ' ') + clock(r.slice(11, 16));
+  return {when, missed: r < want ? clock(want.slice(11)) : null};
+}
+
+/* ---------- actions ---------- */
+let toastTimer = 0, onExpire = null;
+function toast(text, undo, expire) {
+  if (onExpire) { const f = onExpire; onExpire = null; f(); }
+  clearTimeout(toastTimer);
+  const box = $('#toast'); box.hidden = false;
+  box.replaceChildren(el('span', {text}));
+  onExpire = expire || null;
+  const close = () => { box.hidden = true; clearTimeout(toastTimer); };
+  if (undo) box.append(el('button', {type: 'button', text: 'Undo', on: () => { onExpire = null; close(); undo(); }}));
+  const host = document.querySelector('dialog[open]') || document.body; host.append(box);
+  toastTimer = setTimeout(() => { close(); if (onExpire) { const f = onExpire; onExpire = null; f(); } }, undo ? 7000 : 5000);
+}
+const working = new Set();
+async function act(t, run, failed) {
+  if (working.has(t.id)) return;
+  working.add(t.id);
+  try { return await run(); } catch (e) {
+    S.gone.delete(t.id);
+    // a write may have gone through even when its answer was lost: look before saying anything
+    try { const n = await fresh(t.id); if (n.checked) { S.gone.add(t.id); toast('Todoist shows this item as done.'); return; } learn(n); } catch { /* keep what we had */ }
+    toast(`${failed} ${why(e)}`);
+  } finally { working.delete(t.id); render(); }
+}
+async function setLabels(id, change, desc) {
+  const now = await fresh(id);
+  if (now.checked) throw {say: 'It has already been closed. Refresh to see the latest.'};
+  const labels = change(now.labels);
+  const r = find(await write(TD, 'update-tasks', {tasks: [{id, labels, ...(desc ? {description: desc(now.text || '')} : {})}]}), (x) => Array.isArray(x.tasks), 'update');
+  if ((r.failures && r.failures.length) || !r.tasks[0]) throw {say: 'Todoist did not save the change.'};
+  learn(shape(r.tasks[0]));
+  S.full.delete(id);
+}
+const WORDS = {send: 'to send', cal: 'to add to your calendar', prep: 'to prepare options'};
+const queue = (t, label, desc) => act(t, async () => {
+  await setLabels(t.id, (l) => [...new Set([...l, label])], desc);
+  toast(`Queued for Alfred ${WORDS[label]}, next run ${nextRun()}.`, () => cancel(t, label));
+  return true;
+}, 'Not queued.');
+const cancel = (t, label) => act(t, async () => {
+  await setLabels(t.id, (l) => l.filter((x) => x !== label));
+  toast('Cancelled. Alfred will leave it.');
+}, 'Not cancelled.');
+const skip = (t) => act(t, async () => {
+  S.gone.add(t.id); render();
+  await setLabels(t.id, (l) => [...new Set([...l, 'skip'])]);
+  S.gone.delete(t.id);
+  toast('Skipped. Alfred will stop repeating it.', () => act(t, async () => { await setLabels(t.id, (l) => l.filter((x) => x !== 'skip' && x !== 'no-repeat')); toast('Back on the list.'); }, 'Not undone.'));
+}, 'Not skipped.');
+const doneWord = (t) => t.kind === 'message' || t.kind === 'event' ? 'Archive' : 'Done';
+const ARCHIVED = /^archived: .*\n/m;
+const note = async (id, change) => { // tells Alfred this was dropped, not done
+  const now = await fresh(id), next = change(now.text || '');
+  if (next !== (now.text || '')) await write(TD, 'update-tasks', {tasks: [{id, description: next}]});
+};
+const finish = (t, dropped) => act(t, async () => {
+  let draftId = null;
+  if (!PHONE && t.kind === 'message' && t.channel === 'Email') { const n = await fresh(t.id); draftId = parse(n.text || '').draftId; }
+  S.gone.add(t.id); render();
+  if (dropped) await note(t.id, (s) => beforeState(s.replace(ARCHIVED, ''), `archived: ${dayOf()} (dropped by Jon, not done)`));
+  const r = find(await write(TD, 'complete-tasks', {ids: [t.id]}), (x) => Array.isArray(x.completed), 'complete');
+  if (!r.completed.includes(t.id)) throw {say: 'Todoist did not close it.'};
+  if (S.done != null) S.done++;
+  toast(PHONE && t.channel === 'Email' ? 'Archived. Its draft stays in Gmail.' : dropped || doneWord(t) === 'Archive' ? 'Archived.' : 'Done, noted.', () => act(t, async () => {
+    const u = find(await write(TD, 'uncomplete-tasks', {ids: [t.id]}), (x) => Array.isArray(x.uncompleted), 'reopen');
+    if (!u.uncompleted.includes(t.id)) throw {say: 'Todoist did not reopen it.'};
+    if (dropped) await note(t.id, (s) => s.replace(ARCHIVED, '')).catch(() => {});
+    S.gone.delete(t.id); if (S.done) S.done--;
+    toast('Back on the list.');
+  }, 'Not undone.').then(() => { if (!S.gone.has(t.id)) return; }), draftId && (() => {
+    write(GM, 'delete_draft', {draftId}).catch((e) => { if (!/not be found|not found/i.test((e && e.message) || '')) toast(`Archived, but its Gmail draft is still there. ${why(e)}`); });
+  }));
+}, 'Not closed.');
+
+/* the state line must stay last and untouched */
+const beforeState = (text, add) => { const i = text.trimEnd().lastIndexOf('\n'); return i < 0 ? add + '\n' + text : text.slice(0, i + 1) + add + '\n' + text.slice(i + 1); };
+const exceptState = (text, fn) => { const i = text.trimEnd().lastIndexOf('\n'); return i < 0 ? text : fn(text.slice(0, i)) + text.slice(i); };
+const swapDraft = (text, next) => {
+  const d = DRAFT.exec(text); if (!d) throw {say: 'The draft could not be found in the task.'};
+  const from = d.index + d[0].length - d[2].length;
+  return text.slice(0, from) + next.trim() + text.slice(from + d[2].trimEnd().length);
+};
+
+/* ---------- Gmail drafts ---------- */
+function splitMail(html) { // Jon's own words, apart from the quoted conversation below them
+  const doc = new DOMParser().parseFromString(html || '', 'text/html');
+  const words = (nodes) => { let s = ''; const go = (n) => { if (n.nodeType === 3) s += n.data.replace(/[\r\n\t ]+/g, ' '); else if (n.nodeName === 'BR') s += '\n'; else if (!/^(STYLE|SCRIPT|HEAD)$/.test(n.nodeName)) { const b = /^(DIV|P|LI|H\d|TR)$/.test(n.nodeName); if (b && s && !s.endsWith('\n')) s += '\n'; n.childNodes.forEach(go); if (b && !s.endsWith('\n')) s += '\n'; if (n.nodeName === 'P') s += '\n'; } }; nodes.forEach(go); return s.replace(/[ \u00a0]+\n/g, '\n').replace(/\n /g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
+  const bq = doc.querySelector('blockquote');
+  if (!bq) return {own: words([...doc.body.childNodes]), quote: ''};
+  let box = doc.body, before = [], from = null;
+  while (box) {
+    const kids = [...box.childNodes], i = kids.findIndex((k) => k === bq || k.contains(bq));
+    before = kids.slice(0, i); from = kids.slice(i);
+    if (words(before) || kids[i] === bq) break;
+    box = kids[i];
+  }
+  let own = words(before), quote = from.map((n) => n.outerHTML || '').join('');
+  const cut = /(?:^|\n)([^\n]*(?:wrote|a écrit|schrieb|ha scritto)[^\n]*:)\s*$/.exec(own);
+  if (cut) { const d = doc.createElement('div'); d.textContent = cut[1]; quote = d.outerHTML + quote; own = own.slice(0, cut.index).trim(); }
+  return {own, quote};
+}
+async function mailDraft(id) {
+  try { const d = find(await read(GM, 'get_draft', {draftId: id, messageFormat: 'FULL_CONTENT'}), (x) => x.id || x.htmlBody, 'draft'); return {...splitMail(d.htmlBody || ''), to: d.toRecipients || [], cc: d.ccRecipients || [], bcc: d.bccRecipients || [], subject: d.subject || '', view: d.viewUrl}; }
+  catch (e) { if (e && e.code === 'tool_error' && /not be found|not found/i.test(e.message || '')) return null; throw e; }
+}
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---------- sheets ---------- */
+const sheet = $('#sheet');
+let sheetFor = null;
+function show(title, ...kids) {
+  const pad = el('div', {class: 'pad'}, el('div', {class: 'top'}, el('h2', {text: title}), el('button', {class: 'x', type: 'button', 'aria-label': 'Close', on: () => sheet.close()}, svg(24, '<path d="M6 6l12 12M18 6L6 18"/>'))), kids);
+  if (!$('#toast').hidden) document.body.append($('#toast'));
+  sheet.replaceChildren(pad); sheet.scrollTop = 0;
+  if (!sheet.open) sheet.showModal();
+}
+sheet.addEventListener('close', () => { sheetFor = null; if (!$('#toast').hidden) document.body.append($('#toast')); });
+sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+const btn = (text, on, main) => el('button', {type: 'button', class: 'btn' + (main ? ' main' : ''), text, on});
+const link = (text, href) => /^https:\/\//.test(href || '') ? el('a', {class: 'btn', href, target: '_blank', rel: 'noopener', text}) : null;
+function linked(text) {
+  const box = el('div', {class: 'body'}); let at = 0;
+  for (const m of text.matchAll(/https:\/\/[^\s)<>"]+/g)) { box.append(text.slice(at, m.index), el('a', {href: m[0], target: '_blank', rel: 'noopener', text: m[0].replace(/^https:\/\/(www\.)?/, '').slice(0, 44)})); at = m.index + m[0].length; }
+  box.append(text.slice(at)); return box;
+}
+const loadingSheet = (t) => show(t.who, el('p', {class: 'sub', text: 'Fetching the latest…'}));
+const failSheet = (t, e, retry) => show(t.who, el('p', {text: why(e)}), el('div', {class: 'row'}, btn('Try again', retry, true)));
+
+function openItem(t) {
+  sheetFor = t.id;
+  const d = details(t);
+  if (!d) return loadingSheet(t);
+  const p = d.p, q = queuedAs(t);
+  const copyText = p.draft || null;
+  const copy = copyText && btn(t.kind === 'card' ? 'Copy card text' : 'Copy text', async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text to copy'; } });
+  const phone = t.channel === 'WhatsApp' && (/\+(\d[\d ]{8,16}\d)/.exec(t.raw) || /^Contact:.*?\+(\d[\d ]{8,16}\d)/m.exec(t.text || (S.full.get(t.id) || {}).text || '') || [])[1];
+  show(t.who,
+    el('p', {class: 'sub', text: subtitle(t)}),
+    q && el('p', {class: 'queued', text: queueLine(t)}),
+    p.said && el('div', null, el('small', {class: 'sub', text: 'Last message'}), el('p', {class: 'said', text: p.said})),
+    p.body && linked(p.body),
+    p.sens && el('p', {class: 'sens', text: p.sens}),
+    p.draft && el('div', null, el('p', {class: 'sub', text: t.kind === 'card' ? 'Card text' : t.channel === 'Email' ? 'Your reply, as Alfred drafted it. Gmail holds the final version.' : 'Your reply'}), el('div', {class: 'paper', text: p.draft})),
+    p.address && el('div', null, el('p', {class: 'sub', text: 'Address'}), el('div', {class: 'paper', text: p.address})),
+    t.kind === 'question' && el('p', {class: 'sub', text: 'To give a name and address, reply to Alfred in his report.'}),
+    el('div', {class: 'row'}, buttons(t, p)),
+    el('div', {class: 'row'}, t.kind === 'event' && btn('Archive', () => { sheet.close(); finish(t); }), !q && btn('Skip', () => { sheet.close(); skip(t); })),
+    el('div', {class: 'row'}, copy, link('Open in Gmail', p.mail), phone && link('Open in WhatsApp', 'https://wa.me/' + phone.replace(/\D/g, '')), link('Open in Todoist', 'https://app.todoist.com/app/task/' + encodeURIComponent(t.id))));
+}
+
+/* the one or two buttons that fit an item */
+function buttons(t, p) {
+  const q = queuedAs(t);
+  if (q) return [btn('Cancel', () => { sheet.close(); cancel(t, q); })];
+  if (t.kind === 'message') return p && p.draft ? [btn('Send', () => confirmSend(t), true), btn('Edit', () => editDraft(t)), btn('Archive', () => { sheet.close(); finish(t); })] : [btn('Archive', () => { sheet.close(); finish(t); })];
+  if (t.kind === 'event') return [btn('Add to calendar', () => confirmEvent(t), true)];
+  const done = btn(t.kind === 'question' ? 'No card needed' : 'Done', () => { sheet.close(); finish(t); });
+  const drop = btn('Archive', () => { sheet.close(); finish(t, true); });
+  if (t.kind === 'promise') { done.classList.add('main'); return [done, btn('New date', () => newDate(t)), drop]; }
+  if (t.kind === 'action') return [btn('Options', () => { sheet.close(); queue(t, 'prep'); }, true), done, drop];
+  if (t.kind === 'card' && sheetFor !== t.id) return [btn('Read card', () => openItem(t), true), done, drop];
+  done.classList.add('main'); return t.kind === 'question' ? [done] : [done, drop];
+}
+
+async function confirmSend(t) {
+  sheetFor = null; loadingSheet(t);
+  try {
+    const n = await fresh(t.id), p = parse(n.text || '');
+    if (n.checked) return show(t.who, el('p', {text: 'This has already been closed. Nothing will be sent.'}));
+    let text = p.draft, to = `${t.who}, on WhatsApp`, extra = null;
+    if (PHONE && t.channel === 'Email') to = `${t.who}, by email`;
+    else if (t.channel === 'Email') {
+      const m = p.draftId ? await mailDraft(p.draftId) : null;
+      if (!m) return show(t.who, el('p', {text: 'This draft is no longer in Gmail, so Alfred has nothing to send. You may have sent or deleted it already.'}), el('div', {class: 'row'}, link('Open in Gmail', p.mail || 'https://mail.google.com/mail/u/0/#drafts'), btn('Archive', () => { sheet.close(); finish(t); })));
+      text = m.own; to = [...m.to, ...m.cc, ...m.bcc].join(', ') || 'no recipient'; extra = m.subject;
+      if (!m.to.length) return show(t.who, el('p', {text: 'This Gmail draft has no recipient yet. Add one in Gmail first.'}), el('div', {class: 'row'}, link('Open in Gmail', m.view)));
+    }
+    if (!text) return show(t.who, el('p', {text: 'There is no draft to send.'}));
+    const gaps = holes(text);
+    const go = btn('Send at next run', async () => {
+      go.disabled = true; go.textContent = 'Checking…';
+      try { // what goes out must be what is on screen
+        const again = await fresh(t.id), ap = parse(again.text || '');
+        const now = t.channel === 'Email' && !PHONE ? ((await mailDraft(ap.draftId)) || {}).own : ap.draft;
+        if (now !== text) return confirmSend(t);
+      } catch (e) { return failSheet(t, e, () => confirmSend(t)); }
+      sheet.close(); queue(t, 'send');
+    }, true);
+    show('Send this?', el('div', null, el('p', {class: 'sub', text: 'To'}), el('p', {class: 'said', text: to}), extra && el('p', {class: 'sub', text: 'Subject: ' + extra})),
+      p.sens && el('p', {class: 'sens', text: p.sens}), el('div', {class: 'paper', text}),
+      PHONE && t.channel === 'Email' && el('p', {class: 'sens', text: 'This is Alfred’s copy. The draft in Gmail is what goes out, so check it there if you have changed it.'}),
+      PHONE && t.channel === 'Email' && el('div', {class: 'row'}, link('Check in Gmail', p.mail || 'https://mail.google.com/mail/u/0/#drafts')),
+      gaps.length ? el('p', {class: 'sens', text: `Fill in ${gaps.map((g) => `[${g}]`).join(', ')} before sending.`}) : el('p', {class: 'sub', text: `Alfred sends it at his next run (${nextRun()}), if nobody has written again since. Your PC must be on.`}),
+      el('div', {class: 'row'}, gaps.length ? btn('Edit', () => editDraft(t), true) : go, btn(gaps.length ? 'Close' : 'Not yet', () => sheet.close())));
+  } catch (e) { failSheet(t, e, () => confirmSend(t)); }
+}
+
+async function editDraft(t) {
+  if (PHONE && t.channel === 'Email') { const d = details(t); sheetFor = null; return show('Edit in Gmail', el('p', {text: 'Gmail holds the version that goes out, so edit this draft there. Then come back and tap Send.'}), el('div', {class: 'row'}, link('Open Gmail', (d && d.p.mail) || 'https://mail.google.com/mail/u/0/#drafts'), btn('Close', () => sheet.close()))); }
+  sheetFor = null; loadingSheet(t);
+  try {
+    const n = await fresh(t.id), p = parse(n.text || ''), mail = t.channel === 'Email';
+    const m = mail && p.draftId ? await mailDraft(p.draftId) : null;
+    if (mail && !m) return show(t.who, el('p', {text: 'This draft is no longer in Gmail. You may have sent or deleted it already.'}), el('div', {class: 'row'}, link('Open in Gmail', p.mail || 'https://mail.google.com/mail/u/0/#drafts')));
+    let files = false;
+    if (mail) { try { const b = blocks(await read(GM, 'list_drafts', {query: 'has:attachment', pageSize: 50})); files = b.some((x) => (x.drafts || []).some((d) => d.id === p.draftId)); } catch { files = true; } }
+    const was = mail ? m.own : p.draft, key = 'alfred-edit-' + t.id;
+    let kept = null; try { kept = JSON.parse(store.get(key)); } catch { /* none */ }
+    const box = el('textarea', {id: 'draft-text', lang: 'fr', spellcheck: 'true'}); box.value = kept && kept.was === was ? kept.now : was;
+    box.addEventListener('input', () => store.set(key, JSON.stringify({was, now: box.value})));
+    const save = btn('Save draft', async () => {
+      const next = box.value.trim();
+      if (!next) return toast('The draft is empty. Write something first.');
+      if (next === was) { store.set(key, null); return sheet.close(); }
+      save.disabled = true; save.textContent = 'Saving…';
+      try {
+        if (mail) {
+          await write(GM, 'update_draft', {draftId: p.draftId, htmlBody: `<div dir="auto">${esc(next).replace(/\n/g, '<br>')}</div>${m.quote ? '<br>' + m.quote : ''}`});
+          const check = await mailDraft(p.draftId);
+          const flat = (s) => s.replace(/\s+/g, ' ').trim();
+          if (!check || flat(check.own) !== flat(next)) throw {say: 'Gmail did not keep the text as you wrote it. Open the draft in Gmail to check it.'};
+        }
+        const now = await fresh(t.id);
+        const r = find(await write(TD, 'update-tasks', {tasks: [{id: t.id, description: swapDraft(now.text || '', next)}]}), (x) => Array.isArray(x.tasks), 'update');
+        if (!r.tasks[0]) throw {say: 'Todoist did not save the change.'};
+        store.set(key, null); learn(shape(r.tasks[0])); S.full.delete(t.id); render();
+        const back = S.tasks.find((x) => x.id === t.id) || t;
+        confirmSend(back); toast('Draft saved. Nothing sent yet.');
+      } catch (e) { save.disabled = false; save.textContent = 'Save draft'; toast('Not saved in full. ' + why(e)); }
+    }, true);
+    show('Edit the draft', el('p', {class: 'sub', text: `To ${mail ? m.to.join(', ') : t.who + ', on WhatsApp'}`}), p.sens && el('p', {class: 'sens', text: p.sens}),
+      files && el('p', {class: 'sens', text: 'This draft may contain an attached file or picture. Saving here removes it, so edit in Gmail if you need to keep it.'}),
+      el('label', null, 'Your text', box),
+      el('div', {class: 'row'}, save, mail ? link('Edit in Gmail', m.view) : btn('Cancel', () => sheet.close())));
+  } catch (e) { failSheet(t, e, () => editDraft(t)); }
+}
+
+async function confirmEvent(t) {
+  sheetFor = null; loadingSheet(t);
+  try {
+    const n = await fresh(t.id), text = n.text || '', p = parse(text), need = eventHoles(text);
+    if (n.checked) return show(t.who, el('p', {text: 'This has already been closed.'}));
+    const fields = need.map((h, i) => { const f = el('input', {type: 'text', id: 'hole-' + i, autocomplete: 'off'}); return [h, f, el('label', null, h.charAt(0).toUpperCase() + h.slice(1), f)]; });
+    const go = btn('Add at next run', () => {
+      const empty = fields.find(([, f]) => !f.value.trim());
+      if (empty) { empty[1].focus(); return toast(`Alfred still needs: ${empty[0]}. Write “not known” if you can’t say.`); }
+      const values = fields.map(([h, f]) => [h, f.value.trim().replace(/[\[\]\n]/g, ' ')]);
+      sheet.close();
+      queue(t, 'cal', values.length ? (now) => exceptState(now, (s) => values.reduce((x, [h, v]) => x.split(`[${h}]`).join(v), s)) : null);
+    }, true);
+    show('Add to calendar?', el('p', {class: 'serif', text: `${t.who}: ${t.what}`}), linked(p.body), fields.map((f) => f[2]),
+      el('p', {class: 'sub', text: `Alfred adds it at his next run (${nextRun()}). Your PC must be on.`}),
+      el('div', {class: 'row'}, go, btn('Not yet', () => sheet.close())));
+  } catch (e) { failSheet(t, e, () => confirmEvent(t)); }
+}
+
+function newDate(t) {
+  sheetFor = null;
+  const today = dayOf(), input = el('input', {type: 'date', id: 'new-date', min: today}); input.value = addDays(today, 1);
+  const wd = new Date(today + 'T00:00:00Z').getUTCDay();
+  const quick = [['Tomorrow', addDays(today, 1)], ['Monday', addDays(today, ((8 - wd) % 7) || 7)], ['In a week', addDays(today, 7)]].map(([w, d]) => el('button', {type: 'button', class: 'chip', text: w, on: () => { input.value = d; }}));
+  const save = btn('Set new date', () => {
+    const to = input.value; if (!to) return input.focus();
+    sheet.close();
+    move(t, to, true);
+  }, true);
+  show('New date', el('p', {class: 'serif', text: `${t.who}: ${t.what}`}), el('div', {class: 'chips', style: 'padding:0'}, quick), el('label', null, 'Do it by', input), el('div', {class: 'row'}, save, btn('Cancel', () => sheet.close())));
+}
+const move = (t, to, undo) => act(t, async () => {
+  const now = await fresh(t.id), old = now.due;
+  if (now.checked) throw {say: 'It has already been closed.'};
+  if (old) { const r = find(await write(TD, 'reschedule-tasks', {tasks: [{id: t.id, date: to}]}), (x) => Array.isArray(x.rescheduledTaskIds), 'date'); if (!r.rescheduledTaskIds.includes(t.id)) throw {say: 'Todoist did not change the date.'}; }
+  const r = find(await write(TD, 'update-tasks', {tasks: [{id: t.id, description: beforeState(now.text || '', `moved: ${old || 'none'} → ${to}`), ...(old ? {} : {dueString: to})}]}), (x) => Array.isArray(x.tasks), 'note');
+  if (!r.tasks[0]) throw {say: 'The date changed, but Alfred’s note was not written.'};
+  learn(shape(r.tasks[0])); S.full.delete(t.id);
+  toast(`Now due ${nice(to, {weekday: 'long'})}.`, undo && old ? () => move(t, old, false) : null);
+}, 'Date not changed.');
+
+/* ---------- drawing ---------- */
+const subtitle = (t) => {
+  if (t.kind === 'message') return [t.channel + (t.type && t.type !== 'Answer' ? ', ' + t.type.toLowerCase() : ''), t.labels.includes('priority') ? 'priority contact' : '', t.what].filter(Boolean).join(', ');
+  return t.what;
+};
+const queueLine = (t) => `Queued for Alfred ${WORDS[queuedAs(t)]}, next run ${nextRun()}`;
+function mark(n) { // B's postmark
+  const s = document.createElement('span');
+  s.innerHTML = `<svg class="mark" viewBox="0 0 72 72" role="img" aria-label="Waiting ${Number(n)} days"><circle cx="36" cy="36" r="33" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="36" cy="36" r="28" fill="none" stroke="currentColor"/><text x="36" y="38" text-anchor="middle" fill="currentColor" font-size="23" font-weight="600">${Number(n)}</text><text x="36" y="53" text-anchor="middle" fill="currentColor" font-size="14" font-weight="600">${n === 1 ? 'day' : 'days'}</text></svg>`;
+  return s.firstChild;
+}
+function card(t, lead) {
+  const d = details(t), p = d && d.p, n = waiting(t), q = queuedAs(t);
+  const short = (s) => el('p', {class: 'said' + (lead ? '' : ' clamp'), text: s});
+  const first = p && (t.kind === 'message' ? p.said || p.body.split('\n')[0] : p.body.split('\n')[0]);
+  const item = el('article', {class: 'item' + (lead ? ' lead' : ''), 'data-id': t.id},
+    el('div', {class: 'top'}, el('button', {type: 'button', class: 'open', on: () => { if (!item.moved) openItem(t); }}, el('h3', {text: t.who}), el('p', {class: 'sub', text: subtitle(t)})),
+      n > 0 && (t.kind === 'message' ? mark(n) : el('span', {class: 'late', text: plural(n, 'day') + ' late'}))),
+    q ? el('p', {class: 'queued', text: queueLine(t)}) : p ? [first && !(lead && t.kind !== 'message') && short(first), first && lead && t.kind !== 'message' && el('p', {class: 'said clamp', text: first}), p.sens && el('p', {class: 'sens', text: p.sens}),
+      p.draft && t.kind === 'message' && el('div', {class: 'reply'}, el('small', {text: 'Your reply'}), el('p', {class: lead ? '' : 'clamp', text: p.draft}))] : el('div', {class: 'wait'}),
+    (p || q) && el('div', {class: 'row'}, buttons(t, p)));
+  const slot = el('div', {class: 'slot'}, el('div', {class: 'under', 'aria-hidden': 'true'}, el('span', {text: doneWord(t)}), el('span', {text: q ? '' : 'Skip'})), item);
+  swipe(item, () => finish(t), q ? null : () => skip(t));
+  return slot;
+}
+function swipe(item, right, left) {
+  let x0 = null, y0, dx = 0, on = false;
+  item.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false; item.moved = false; });
+  item.addEventListener('pointermove', (e) => {
+    if (x0 == null) return;
+    dx = e.clientX - x0;
+    if (!on) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - y0)) return; on = true; item.moved = true; item.classList.add('drag'); try { item.setPointerCapture(e.pointerId); } catch { /* gone */ } }
+    if (dx < 0 && !left) dx = 0;
+    item.style.transform = `translateX(${dx}px)`;
+  });
+  const end = (e) => {
+    if (x0 == null) return; x0 = null; item.classList.remove('drag');
+    const far = on && e.type === 'pointerup' && Math.abs(dx) > Math.min(130, item.offsetWidth * 0.36);
+    item.style.transform = far ? `translateX(${dx > 0 ? 110 : -110}%)` : '';
+    if (far) setTimeout(dx > 0 ? right : left, 180);
+    setTimeout(() => { item.moved = false; }, 60);
+  };
+  item.addEventListener('pointerup', end); item.addEventListener('pointercancel', end);
+}
+function listOf(key, items, empty) {
+  if (!items.length) return el('p', {class: 'note', text: empty});
+  const n = S.shown[key] || PAGE;
+  return [el('div', {class: 'list'}, items.slice(0, n).map((t) => card(t))), items.length > n && el('button', {type: 'button', class: 'btn more', text: `Show more (${items.length - n} left)`, on: () => { S.shown[key] = n + 10; render(); }})];
+}
+const block = (title, ...kids) => el('section', null, el('h2', {text: title}), kids);
+const trouble = (name, what) => S.err[name] && el('p', {class: 'warn', text: `${what} ${S[name] ? 'may be out of date.' : 'did not load.'} ${why(S.err[name])}`});
+
+function programme() {
+  if (!S.events) return S.err.events ? null : el('p', {class: 'note', text: 'Reading your calendar…'});
+  const today = S.events.filter((e) => e.day === dayOf());
+  if (!today.length) return el('p', {class: 'note', text: 'No engagements today.'});
+  const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), at = (m) => Math.max(0, Math.min(100, (m - 360) / 1080 * 100)), now = min(timeOf());
+  const bar = el('div', {class: 'bar', 'aria-hidden': 'true'}, today.filter((e) => e.start).map((e) => { const a = e.began < dayOf() ? 0 : at(min(e.start)), b = e.endDay > dayOf() ? 100 : at(min(e.end)); return el('i', {style: `left:${a}%;width:${Math.max(0, b - a)}%`}); }),
+    now >= 360 && el('b', {style: `left:${at(now)}%`}), [[9, '9'], [12, '12'], [15, '15'], [18, '18'], [21, '21']].map(([h, w]) => el('span', {style: `left:${at(h * 60)}%`, text: w})));
+  return [bar, el('div', {class: 'menu'}, today.map(eventLine))];
+}
+const eventLine = (e) => el('div', {style: 'display:block'}, el('div', null, el('span', {text: e.title}), el('u', {'aria-hidden': 'true'}), el('time', {text: e.start ? (e.began < e.day ? 'until ' + clock(e.end) : clock(e.start)) : 'all day'})), e.place && el('p', {text: e.place}));
+
+function ring() {
+  if (S.done == null || !S.tasks) return null;
+  const due = live().filter((t) => t.due && t.due === dayOf()).length, all = S.done + due, r = all ? S.done / all : 1;
+  const s = document.createElement('span');
+  s.innerHTML = `<svg width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="${S.done} of ${all} settled today"><circle cx="34" cy="34" r="30" fill="none" stroke="var(--rule)" stroke-width="4"/><circle cx="34" cy="34" r="30" fill="none" stroke="var(--brass)" stroke-width="4" pathLength="100" stroke-dasharray="${(r * 100).toFixed(1)} 100" transform="rotate(-90 34 34)"/><text x="34" y="40" text-anchor="middle" fill="var(--ink)" font-size="16" font-weight="600">${S.done}/${all}</text></svg>`;
+  return el('button', {type: 'button', class: 'ring', 'aria-label': `${S.done} of ${all} items due or settled today are settled`, on: () => toast(`${S.done} settled today, ${due} more due today.`)}, s.firstChild);
+}
+function head(title, sub, side) { return el('header', null, el('div', null, el('h1', {text: title}), sub && el('p', {text: sub})), side); }
+
+function drawToday() {
+  const h = Number(timeOf().slice(0, 2)), hello = h < 12 ? 'Good morning, Sir.' : h < 18 ? 'Good afternoon, Sir.' : 'Good evening, Sir.';
+  const run = lastRun(), three3 = S.tasks ? three() : [], queued = live().filter(queuedAs);
+  const notices = (S.tasks || []).filter((t) => t.kind === 'notice').map((t) => (t.channel && t.channel !== 'PAUSE' ? t.channel + ': ' : '') + t.raw.replace(/^(\[[^\]]+\])+\s*/, ''));
+  const look = document.documentElement.dataset.look;
+  return [
+    head(hello, nice(dayOf(), {weekday: 'long'}), ring()),
+    run && run.missed && el('p', {class: 'warn', text: `The ${run.missed} run did not report. Is the PC on?`}),
+    notices.length > 0 && el('p', {class: 'warn', text: notices.join('. ')}),
+    trouble('tasks', 'Your items'),
+    S.tasks ? block('Today’s three', three3.length ? el('div', {class: 'list'}, three3.map((t, i) => card(t, i === 0))) : el('p', {class: 'note', text: 'Nothing pressing today.'})) : !S.err.tasks && el('p', {class: 'note', text: 'Fetching your items…'}),
+    queued.length > 0 && block('Queued for Alfred', listOf('queued', queued, '')),
+    !PHONE && block('Programme', trouble('events', 'Your calendar'), programme()),
+    el('p', {class: 'note', text: run ? `Alfred last reported at ${run.when}. Next run ${nextRun()}.` : trouble('log', 'Alfred’s run log') ? 'Alfred’s last run is unknown for now.' : ''}),
+    el('div', {class: 'row', style: 'padding:14px 8px 18px'}, btn(S.busy ? 'Refreshing…' : 'Refresh', () => load()), PHONE && link('Google Calendar', 'https://calendar.google.com/calendar/')),
+    el('div', {class: 'chips', role: 'group', 'aria-label': 'Appearance'}, [['club', 'Club green'], ['light', 'Light'], ['auto', 'Match phone']].map(([k, w]) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(look === k), text: w, on: () => { document.documentElement.dataset.look = k; store.set('alfred-look', k); render(); }}))),
+    PHONE && el('div', {class: 'chips'}, el('button', {type: 'button', class: 'chip', text: 'Remove my key', on: () => { PHONE.setKey(''); S.tasks = S.done = S.log = null; S.full.clear(); S.err = {}; render(); }})),
+  ];
+}
+function drawMessages() {
+  const m = live().filter((t) => t.kind === 'message').sort(order), pick = S.kind;
+  const set = pick === 'all' ? m : m.filter((t) => t.channel === pick);
+  return [head('Messages', S.tasks ? plural(m.length, 'reply').replace('replys', 'replies') + ' waiting' : ''), trouble('tasks', 'Your messages'),
+    el('div', {class: 'chips', role: 'group', 'aria-label': 'Channel'}, [['all', 'All'], ['WhatsApp', 'WhatsApp'], ['Email', 'Email']].map(([k, w]) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(pick === k), text: w, on: () => { S.kind = k; render(); }}))),
+    S.tasks && listOf('messages' + pick, set, 'No one is waiting for a reply.')];
+}
+function drawTodo() {
+  const l = live().sort(order), k = (x) => l.filter((t) => t.kind === x);
+  return [head('To do', S.tasks ? plural(k('promise').length + k('action').length + k('card').length + k('question').length, 'item') : ''), trouble('tasks', 'Your list'),
+    S.tasks && [block('Your promises', listOf('promise', k('promise'), 'No promises outstanding.')), block('Actions', listOf('action', k('action'), 'Nothing to do.')), block('Cards to write', listOf('card', [...k('card'), ...k('question')], 'No cards owed.'))]];
+}
+function drawCalendar() {
+  const ask = live().filter((t) => t.kind === 'event').sort(order), days = S.events ? [...new Set(S.events.map((e) => e.day))].filter((d) => d <= addDays(dayOf(), 7)) : [];
+  return [head('Calendar', PHONE ? plural(ask.length, 'proposal') + ' from Alfred' : 'The next seven days'), PHONE && el('div', {class: 'row', style: 'padding:0 8px 26px'}, link('Open Google Calendar', 'https://calendar.google.com/calendar/')), trouble('events', 'Your calendar'),
+    S.events && el('section', null, days.length ? days.map((d) => el('div', {class: 'day'}, el('h3', {text: d === dayOf() ? 'Today' : nice(d, {weekday: 'long'})}), el('div', {class: 'menu'}, S.events.filter((e) => e.day === d).map(eventLine)))) : el('p', {class: 'note', text: 'No engagements this week.'})),
+    trouble('tasks', 'Alfred’s proposals'), S.tasks && block('Awaiting your approval', listOf('event', ask, 'Nothing to approve.'))];
+}
+function drawSetup() {
+  const f = el('input', {type: 'password', id: 'todoist-key', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'key-help'});
+  const go = btn('Open my list', async () => {
+    const v = f.value.trim(); if (!v) return f.focus();
+    if (!PHONE.setKey(v)) return toast('This phone won’t let the page keep the key. Use a normal tab, not a private one.');
+    S.err = {}; S.tasks = null; render(); await load();
+    if (S.err.tasks && S.err.tasks.code === 'needs_reauth') { PHONE.setKey(''); render(); toast('Todoist did not accept that key. Copy it again in full.'); }
+  }, true);
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
+  return [head('Good day, Sir.', 'One key, once, and Alfred is at your service.'),
+    el('section', {class: 'setup'}, el('label', null, 'Your Todoist key', f),
+      el('p', {class: 'sub', id: 'key-help', text: 'It stays on this phone and is only sent to Todoist. Anyone who has it can read and change your Todoist, so don’t share it.'}),
+      el('div', {class: 'row'}, go), el('div', {class: 'row'}, link('Find my key in Todoist', 'https://app.todoist.com/app/settings/integrations/developer')))];
+}
+let soon = 0;
+const renderSoon = () => { clearTimeout(soon); soon = setTimeout(() => { render(); if (sheetFor) { const t = (S.tasks || []).find((x) => x.id === sheetFor), f = S.full.get(sheetFor); if (t && f && f.text != null && sheet.querySelector('.pad').childElementCount < 3) openItem(t); } }, 80); };
+let dragging = false;
+addEventListener('pointerdown', () => { dragging = true; }, true);
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { dragging = false; }, true);
+function render() {
+  if (dragging) return renderSoon();
+  const setup = PHONE && !PHONE.key();
+  $('nav').hidden = !!setup;
+  if (setup) { if (!$('#todoist-key')) $('#view').replaceChildren(...drawSetup()); return; }
+  const y = scrollY;
+  $('#view').replaceChildren(...[({today: drawToday, messages: drawMessages, todo: drawTodo, calendar: drawCalendar})[S.tab]()].flat(4).filter((k) => k != null && k !== false && k !== ''));
+  const l = live(), n = {messages: l.filter((t) => t.kind === 'message' && !queuedAs(t)).length, todo: l.filter((t) => ['promise', 'action', 'card', 'question'].includes(t.kind) && !queuedAs(t)).length, calendar: l.filter((t) => t.kind === 'event' && !queuedAs(t)).length};
+  $('#tabs').replaceChildren(...TABS.map(([k, w, d]) => el('button', {type: 'button', 'aria-current': S.tab === k ? 'page' : null, on: () => { S.tab = k; location.hash = k; render(); scrollTo(0, 0); }}, svg(24, d), w, n[k] ? el('em', {text: n[k], 'aria-label': plural(n[k], 'item')}) : null)));
+  scrollTo(0, y);
+}
+
+/* ---------- start ---------- */
+document.documentElement.dataset.look = ['club', 'light', 'auto'].includes(store.get('alfred-look')) ? store.get('alfred-look') : 'club';
+const fromHash = () => { const h = location.hash.slice(1); if (TABS.some((t) => t[0] === h) && h !== S.tab) { S.tab = h; render(); } };
+addEventListener('hashchange', fromHash);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (onExpire) { const f = onExpire; onExpire = null; $('#toast').hidden = true; f(); } }
+  else if (Date.now() - S.at > 6e4 && !sheet.open && (!PHONE || PHONE.key())) load();
+});
+render(); fromHash();
+(async () => {
+  mcp = window.claude && claude.use ? await claude.use('mcp').catch(() => null) : null;
+  if (!mcp) { S.err.tasks = S.err.events = {say: 'Open this page from your Claude account to connect Todoist and your calendar.'}; return render(); }
+  if (!PHONE || PHONE.key()) load();
+})();
+}
+</script>
+</body>
+</html>
