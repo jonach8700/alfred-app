@@ -169,7 +169,7 @@ input[type=password]{width:100%;background:#fff;color:#15291F;border:1px solid v
 {
 /* ---------- settings ---------- */
 const PROJECT = '6hpxc97c8qf3P7PV', LOG = '6j54W46864JV3CH3';
-const SLOTS = ['07:37', '09:37', '11:37', '13:37', '15:37', '17:37', '18:37', '20:37']; // Alfred's runs, Zürich time
+const HOUSE = ['07:37', '13:37', '18:37'], WHATSAPP = ['06:47', '12:47', '17:47', '20:47'], REPORT = '07:37'; // Alfred 2.6: cloud runs, WhatsApp runs (PC), the one daily report; Zürich time
 const TD = 'Todoist', GM = 'Gmail', GC = 'Google Calendar';
 const PAGE = 6;
 const PHONE = window.ALFRED_PHONE || null; // the version hosted outside Claude: Todoist only, no Gmail or calendar
@@ -407,15 +407,16 @@ const learn = (n) => { // put a freshly read task back into the list
 };
 
 /* ---------- Alfred's clock ---------- */
-function nextRun() {
+function nextRun(t) { // WhatsApp items wait for the PC, everything else for the cloud
+  const SLOTS = t && t.channel === 'WhatsApp' ? WHATSAPP : HOUSE;
   const now = timeOf(), s = SLOTS.find((x) => x > now);
   return s ? clock(s) : 'tomorrow ' + clock(SLOTS[0]);
 }
 function lastRun() {
   const r = S.log && S.log.report;
   if (!r) return null;
-  const t40 = new Date(Date.now() - 40 * 6e4), day = dayOf(t40), slot = SLOTS.filter((s) => s <= timeOf(t40)).pop();
-  const want = slot ? `${day} ${slot}` : `${addDays(day, -1)} ${SLOTS[SLOTS.length - 1]}`;
+  const t40 = new Date(Date.now() - 40 * 6e4), day = dayOf(t40), slot = timeOf(t40) >= REPORT ? REPORT : null;
+  const want = slot ? `${day} ${slot}` : `${addDays(day, -1)} ${REPORT}`;
   const when = (r.slice(0, 10) === dayOf() ? '' : nice(r.slice(0, 10), {month: 'short'}) + ' ') + clock(r.slice(11, 16));
   return {when, missed: r < want ? clock(want.slice(11)) : null};
 }
@@ -456,7 +457,7 @@ async function setLabels(id, change, desc) {
 const WORDS = {send: 'to send', cal: 'to add to your calendar', prep: 'to prepare options'};
 const queue = (t, label, desc) => act(t, async () => {
   await setLabels(t.id, (l) => [...new Set([...l, label])], desc);
-  toast(`Queued for Alfred ${WORDS[label]}, next run ${nextRun()}.`, () => cancel(t, label));
+  toast(`Queued for Alfred ${WORDS[label]}, next run ${nextRun(t)}.`, () => cancel(t, label));
   return true;
 }, 'Not queued.');
 const cancel = (t, label) => act(t, async () => {
@@ -612,7 +613,7 @@ async function confirmSend(t) {
       p.sens && el('p', {class: 'sens', text: p.sens}), el('div', {class: 'paper', text}),
       PHONE && t.channel === 'Email' && el('p', {class: 'sens', text: 'This is Alfred’s copy. The draft in Gmail is what goes out, so check it there if you have changed it.'}),
       PHONE && t.channel === 'Email' && el('div', {class: 'row'}, link('Check in Gmail', p.mail || 'https://mail.google.com/mail/u/0/#drafts')),
-      gaps.length ? el('p', {class: 'sens', text: `Fill in ${gaps.map((g) => `[${g}]`).join(', ')} before sending.`}) : el('p', {class: 'sub', text: `Alfred sends it at his next run (${nextRun()}), if nobody has written again since. Your PC must be on.`}),
+      gaps.length ? el('p', {class: 'sens', text: `Fill in ${gaps.map((g) => `[${g}]`).join(', ')} before sending.`}) : el('p', {class: 'sub', text: `Alfred sends it at his next run (${nextRun(t)}), if nobody has written again since.${t.channel === 'WhatsApp' ? ' Your PC must be on.' : ''}`}),
       el('div', {class: 'row'}, gaps.length ? btn('Edit', () => editDraft(t), true) : go, btn(gaps.length ? 'Close' : 'Not yet', () => sheet.close())));
   } catch (e) { failSheet(t, e, () => confirmSend(t)); }
 }
@@ -671,7 +672,7 @@ async function confirmEvent(t) {
       queue(t, 'cal', values.length ? (now) => exceptState(now, (s) => values.reduce((x, [h, v]) => x.split(`[${h}]`).join(v), s)) : null);
     }, true);
     show('Add to calendar?', el('p', {class: 'serif', text: `${t.who}: ${t.what}`}), linked(p.body), fields.map((f) => f[2]),
-      el('p', {class: 'sub', text: `Alfred adds it at his next run (${nextRun()}). Your PC must be on.`}),
+      el('p', {class: 'sub', text: `Alfred adds it at his next run (${nextRun(t)}).`}),
       el('div', {class: 'row'}, go, btn('Not yet', () => sheet.close())));
   } catch (e) { failSheet(t, e, () => confirmEvent(t)); }
 }
@@ -703,7 +704,7 @@ const subtitle = (t) => {
   if (t.kind === 'message') return [t.channel + (t.type && t.type !== 'Answer' ? ', ' + t.type.toLowerCase() : ''), t.labels.includes('priority') ? 'priority contact' : '', t.what].filter(Boolean).join(', ');
   return t.what;
 };
-const queueLine = (t) => `Queued for Alfred ${WORDS[queuedAs(t)]}, next run ${nextRun()}`;
+const queueLine = (t) => `Queued for Alfred ${WORDS[queuedAs(t)]}, next run ${nextRun(t)}`;
 function mark(n) { // B's postmark
   const s = document.createElement('span');
   s.innerHTML = `<svg class="mark" viewBox="0 0 72 72" role="img" aria-label="Waiting ${Number(n)} days"><circle cx="36" cy="36" r="33" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="36" cy="36" r="28" fill="none" stroke="currentColor"/><text x="36" y="38" text-anchor="middle" fill="currentColor" font-size="23" font-weight="600">${Number(n)}</text><text x="36" y="53" text-anchor="middle" fill="currentColor" font-size="14" font-weight="600">${n === 1 ? 'day' : 'days'}</text></svg>`;
@@ -777,13 +778,13 @@ function drawToday() {
   const look = document.documentElement.dataset.look;
   return [
     head(hello, nice(dayOf(), {weekday: 'long'}), ring()),
-    run && run.missed && el('p', {class: 'warn', text: `The ${run.missed} run did not report. Is the PC on?`}),
+    run && run.missed && el('p', {class: 'warn', text: `The ${run.missed} report did not arrive. Look at Alfred’s tasks in Claude.`}),
     notices.length > 0 && el('p', {class: 'warn', text: notices.join('. ')}),
     trouble('tasks', 'Your items'),
     S.tasks ? block('Today’s three', three3.length ? el('div', {class: 'list'}, three3.map((t, i) => card(t, i === 0))) : el('p', {class: 'note', text: 'Nothing pressing today.'})) : !S.err.tasks && el('p', {class: 'note', text: 'Fetching your items…'}),
     queued.length > 0 && block('Queued for Alfred', listOf('queued', queued, '')),
     !PHONE && block('Programme', trouble('events', 'Your calendar'), programme()),
-    el('p', {class: 'note', text: run ? `Alfred last reported at ${run.when}. Next run ${nextRun()}.` : trouble('log', 'Alfred’s run log') ? 'Alfred’s last run is unknown for now.' : ''}),
+    el('p', {class: 'note', text: run ? `Alfred last reported at ${run.when}. Next run ${nextRun()}, WhatsApp ${nextRun({channel: 'WhatsApp'})}.` : trouble('log', 'Alfred’s run log') ? 'Alfred’s last run is unknown for now.' : ''}),
     el('div', {class: 'row', style: 'padding:14px 8px 18px'}, btn(S.busy ? 'Refreshing…' : 'Refresh', () => load()), PHONE && link('Google Calendar', 'https://calendar.google.com/calendar/')),
     el('div', {class: 'chips', role: 'group', 'aria-label': 'Appearance'}, [['club', 'Club green'], ['light', 'Light'], ['auto', 'Match phone']].map(([k, w]) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(look === k), text: w, on: () => { document.documentElement.dataset.look = k; store.set('alfred-look', k); render(); }}))),
     PHONE && el('div', {class: 'chips'}, el('button', {type: 'button', class: 'chip', text: 'Remove my key', on: () => { PHONE.setKey(''); S.tasks = S.done = S.log = null; S.full.clear(); S.err = {}; render(); }})),
